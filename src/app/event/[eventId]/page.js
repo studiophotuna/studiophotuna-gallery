@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { getSupabaseClient } from "../../../lib/supabase";
 import { getPublicEventName } from "../../../lib/eventName";
+import { getPublicEventGalleries } from "../../../lib/galleryReads";
 import EventGalleryClient from "./EventGalleryClient";
 
 export default async function EventGalleryPage({ params }) {
@@ -22,11 +23,9 @@ export default async function EventGalleryPage({ params }) {
     );
   }
 
-  const { data, error } = await supabase
-    .from("galleries")
-    .select("slug, final_url, final_video_url, photo_urls, created_at, gallery_tier")
-    .eq("event_id", eventId)
-    .order("created_at", { ascending: false });
+  const { data: oldestFirst, error } = await getPublicEventGalleries(supabase, eventId);
+  // The page lists newest first.
+  const data = [...oldestFirst].reverse();
 
   if (error) {
     return (

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { getSupabaseClient } from "../../../lib/supabase";
 import { getPublicEventName } from "../../../lib/eventName";
+import { getPublicEventGalleries, getPublicGallery } from "../../../lib/galleryReads";
 import GalleryClient from "./GalleryClient";
 
 export default async function GalleryPage({ params }) {
@@ -21,13 +22,7 @@ export default async function GalleryPage({ params }) {
     );
   }
 
-  const { data, error } = await supabase
-    .from("galleries")
-    .select(
-      "slug, session_id, event_id, final_url, final_video_url, photo_urls, burst_video_urls, expires_at, created_at, gallery_tier, accent_color, bg_color"
-    )
-    .eq("slug", slug)
-    .maybeSingle();
+  const { data, error } = await getPublicGallery(supabase, slug);
 
   if (error) {
     return (
@@ -64,14 +59,11 @@ export default async function GalleryPage({ params }) {
 
   // Event-level gallery (session_id is null): show a per-session picker
   if (data && data.session_id === null && data.event_id) {
-    const { data: sessionRows } = await supabase
-      .from("galleries")
-      .select("slug, final_url, final_video_url, photo_urls, burst_video_urls, created_at")
-      .eq("event_id", data.event_id)
-      .not("session_id", "is", null)
-      .order("created_at", { ascending: true });
+    const { data: eventRows } = await getPublicEventGalleries(supabase, data.event_id);
+    // Already oldest first; keep only per-guest sessions.
+    const sessionRows = eventRows.filter((row) => row.session_id !== null && row.session_id !== undefined);
 
-    const sessions = (sessionRows || []).map((s, idx) => ({
+    const sessions = sessionRows.map((s, idx) => ({
       index: idx + 1,
       slug: s.slug,
       createdAt: s.created_at,
