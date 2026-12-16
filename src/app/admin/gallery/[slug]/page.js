@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 
 import { getSupabaseClient } from "../../../../lib/supabase";
 import BrandingEditor from "../../../../components/BrandingEditor";
+import { getPublicGallery } from "../../../../lib/galleryReads";
 
 export default async function AdminGalleryPage({ params }) {
   const { slug = "" } = await params;
@@ -15,11 +16,7 @@ export default async function AdminGalleryPage({ params }) {
     return <div style={{ padding: 40, fontFamily: "Arial, sans-serif" }}>Gallery configuration error.</div>;
   }
 
-  const { data, error } = await supabase
-    .from("galleries")
-    .select("event_id")
-    .eq("slug", slug)
-    .maybeSingle();
+  const { data, error } = await getPublicGallery(supabase, slug);
 
   if (error || !data?.event_id) {
     return <div style={{ padding: 40, fontFamily: "Arial, sans-serif" }}>Gallery not found: {slug}</div>;
